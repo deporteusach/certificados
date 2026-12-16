@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es" data-gc-theme="calido">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+<meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" href="./interfaz.css">
+    <script defer src="./config.js"></script><script defer src="./transport.js"></script>
+    <script defer src="./interfaz.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img class="brand-logo" src="./usach.png" alt="USACH">
+        </div>
+        <div class="brand-copy">
+          <div>Sistema de Gestión de</div>
+          <div>Certificados Deportivos</div>
+        </div>
+      </div>
+
+      <div class="topbar-divider"></div>
+
+      <nav class="nav-tabs" aria-label="Secciones">
+        <button class="nav-tab active" data-page="solicitudes" onclick="App.navigate('solicitudes')">
+          <span class="nav-icon">▣</span>Solicitudes
+        </button>
+        <button class="nav-tab" data-page="deportistas" onclick="App.navigate('deportistas')">
+          <span class="nav-icon" aria-hidden="true">＋</span>Crear
+        </button>
+        <button class="nav-tab" data-page="historial" onclick="App.navigate('historial')">
+          <span class="nav-icon">◷</span>Historial
+        </button>
+        <button class="nav-tab" data-page="plantillas" onclick="App.navigate('plantillas')">
+          <span class="nav-icon">▤</span>Plantillas
+        </button>
+        <button class="nav-tab" data-page="configuracion" onclick="App.navigate('configuracion')">
+          <span class="nav-icon">⚙</span>Configuración
+        </button>
+      </nav>
+    </header>
+
+    <main class="page-host">
+      <section id="page-solicitudes" class="page active">
+        <div class="main-card solicitudes-card">
+          <div class="page-heading">
+            <h1>Solicitudes de certificados</h1>
+            <div id="solicitudes-resumen" class="page-subtitle">Cargando solicitudes...</div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input id="search-solicitudes" type="search" autocomplete="off"
+                placeholder="Buscar por nombre, RUT, correo, selección o tipo de certificado...">
+            </div>
+            <div id="sync-status" class="sync-status">Solicitudes actualizadas · --:--</div>
+            <button id="btn-sync" class="btn btn-primary" onclick="App.syncSolicitudes()">Actualizar</button>
+            <button id="btn-recuperar-operaciones" class="btn btn-secondary" hidden onclick="App.consultarOperacionesRecientes()">Consultar operaciones recientes</button>
+          </div>
+          <p id="estado-operaciones-recientes" class="settings-help" role="status"></p>
+
+          <div class="table-row-shell">
+            <div class="table-card">
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Deportista</th>
+                      <th>RUT</th>
+                      <th>Selección</th>
+                      <th>Tipo de certificado</th>
+                      <th>Fecha de solicitud</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="solicitudes-body"></tbody>
+                </table>
+                <div id="solicitudes-empty" class="empty-state hidden">No hay solicitudes pendientes.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-deportistas" class="page">
+        <div class="main-card deportistas-card crear-card">
+          <div id="crear-portada-heading" class="page-heading">
+            <h1>Crear certificados</h1>
+          </div>
+
+          <div id="crear-modos" class="crear-modos" aria-label="Modalidades de creación">
+            <button id="crear-individual" class="crear-modo" type="button" onclick="App.enfocarNominaCrear()">
+              <span class="crear-icono" aria-hidden="true">◉</span>
+              <strong>Individual</strong><span>Busca por nombre o RUT y utiliza los datos de la ficha oficial.</span><span class="crear-modo-accion">Buscar deportista <span aria-hidden="true">→</span></span>
+            </button>
+            <button class="crear-modo" type="button" onclick="CampanasMasivasUI.abrir('selecciones')">
+              <span class="crear-icono" aria-hidden="true">▤</span>
+              <strong>Selecciones</strong><span>Elige una o varias selecciones y define quiénes participan.</span><span class="crear-modo-accion">Elegir selecciones <span aria-hidden="true">→</span></span>
+            </button>
+            <button class="crear-modo" type="button" onclick="CampanasMasivasUI.abrir('todos')">
+              <span class="crear-icono" aria-hidden="true">▦</span>
+              <strong>Todos los deportistas</strong><span>Usa la nómina activa, con un certificado por persona.</span><span class="crear-modo-accion">Preparar generación <span aria-hidden="true">→</span></span>
+            </button>
+            <button class="crear-modo" type="button" onclick="MigracionUI.crearManual()">
+              <span class="crear-icono" aria-hidden="true">✎</span>
+              <strong>Desde cero</strong><span>Redacta un certificado especial con el formato institucional.</span><span class="crear-modo-accion">Crear certificado <span aria-hidden="true">→</span></span>
+            </button>
+          </div>
+
+          <div id="crear-nomina" hidden>
+          <div class="crear-nomina-heading">
+            <div class="crear-nomina-titulo"><button class="btn btn-secondary" type="button" onclick="App.volverACrear()">← Volver</button><div><h2>Certificado individual</h2><div id="deportistas-resumen" class="page-subtitle">Consulta o selecciona a un deportista.</div></div></div>
+            <button id="btn-crear-deportista" class="btn btn-primary" disabled onclick="App.openPrepareCertificateFromSelectedDeportista()">Crear para el seleccionado</button>
+          </div>
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input id="search-deportistas" type="search" autocomplete="off"
+                placeholder="Buscar por nombre, RUT, carrera, facultad, selección o correo...">
+            </div>
+            <label class="gc-selection"><select id="gc-deportistas-seleccion" aria-label="Filtrar por selección" onchange="App.updateDeportistasSeleccion(this.value)"><option value="">Todas las selecciones</option></select></label>
+            <div id="nomina-status" class="sync-status">Nómina actualizada · --:--</div>
+            <button id="btn-sync-nomina" disabled class="btn btn-primary" onclick="App.syncNomina()">Actualizar</button>
+          </div>
+
+          <div id="deportistas-warning" class="warning-banner hidden">
+            <span id="deportistas-warning-text"></span>
+            <button class="btn btn-warning-outline" onclick="App.navigate('configuracion')">Revisar</button>
+          </div>
+
+          <div class="table-row-shell deportistas-table-shell">
+            <div class="table-card">
+              <div class="table-scroll">
+                <table class="data-table deportistas-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>RUT</th>
+                      <th>Carrera</th>
+                      <th>Facultad</th>
+                      <th>Selección</th>
+                      <th>Correo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="deportistas-body"></tbody>
+                </table>
+                <div id="deportistas-empty" class="empty-state hidden">No hay deportistas cargados.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="gc-deportistas-pager" class="gc-pager" hidden>
+            <span id="gc-deportistas-page"></span>
+            <button id="gc-deportistas-prev" class="btn btn-secondary" onclick="App.deportistasCambiarPagina(-1)">Anterior</button>
+            <button id="gc-deportistas-next" class="btn btn-secondary" onclick="App.deportistasCambiarPagina(1)">Siguiente</button>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-historial" class="page">
+        <div class="main-card solicitudes-card historial-card">
+          <div class="page-heading">
+            <h1>Historial</h1>
+            <div id="historial-resumen" class="page-subtitle">Cargando historial...</div>
+          </div>
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input id="search-historial" type="search" autocomplete="off"
+                placeholder="Buscar por carpeta, nombre, RUT, selección, tipo, actividad o correo...">
+            </div>
+          </div>
+          <div class="table-row-shell">
+            <div class="table-card">
+              <div class="table-scroll">
+                <table class="data-table historial-table">
+                  <thead><tr>
+                    <th>Fecha emisión</th><th>Certificado / carpeta</th><th>RUT</th>
+                    <th>Selección</th><th>Tipo</th><th>Versión / cantidad</th>
+                    <th>Envío</th><th>Acciones</th>
+                  </tr></thead>
+                  <tbody id="historial-body"></tbody>
+                </table>
+                <div id="historial-empty" class="empty-state hidden">No hay certificados en el Historial.</div>
+              </div>
+            </div>
+          </div>
+          <div class="gc-historial-more">
+            <span id="gc-history-total"></span>
+            <button id="gc-history-more" hidden class="btn btn-secondary" onclick="App.loadMoreHistorial()">Mostrar más</button>
+          </div>
+          <div class="bottom-actions">
+            <button id="historial-open-pdf" class="btn btn-secondary" disabled onclick="App.openSelectedHistoryPdf()">Abrir PDF</button>
+            <button id="historial-download-pdf" class="btn btn-secondary" disabled onclick="App.downloadSelectedHistoryPdf()">Descargar PDF</button>
+            <button id="historial-send-email" class="btn btn-primary" disabled onclick="MigracionUI.enviarSeleccionado()">Enviar por correo</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-plantillas" class="page">
+        <div class="main-card plantillas-card">
+          <div class="page-heading">
+            <h1>Plantillas</h1>
+            <p class="plantillas-intro">Administra en un solo lugar las plantillas de certificados y los textos predeterminados para el envío por correo.</p>
+          </div>
+          <div class="plantillas-tabs" role="tablist" aria-label="Tipos de plantillas">
+            <button id="plantilla-tab-certificados" class="btn btn-primary plantilla-tab-active" role="tab" aria-selected="true" onclick="App.switchPlantillasSection('certificados')">Certificados</button>
+            <button id="plantilla-tab-correo" class="btn btn-secondary" role="tab" aria-selected="false" onclick="App.switchPlantillasSection('correo')">Correo</button>
+          </div>
+          <div id="plantilla-certificado-panel">
+            <div class="settings-card plantillas-panel">
+              <label class="plantillas-panel-title" for="plantillas-tipo">Plantilla de certificado</label>
+              <select id="plantillas-tipo" class="text-input plantillas-select" onchange="App.changePlantillaTipo(this.value)" aria-label="Plantilla de certificado"></select>
+            </div>
+            <div class="settings-card plantillas-panel">
+              <div class="plantillas-panel-header">
+                <div>
+                  <h2>Contenido del certificado</h2>
+                  <p>La aplicación usará exactamente el contenido que guardes aquí al preparar un certificado.</p>
+                </div>
+                <span id="plantilla-estado" class="plantillas-save-state">Guardado</span>
+              </div>
+              <div class="plantillas-field">
+                <label for="plantillas-titulo">Título del certificado</label>
+                <input id="plantillas-titulo" class="text-input" type="text" maxlength="300" oninput="App.onPlantillaEdit()">
+              </div>
+              <div class="plantillas-field">
+                <label for="plantillas-texto">Texto del certificado</label>
+                <details class="gc-template-help"><summary>Ayuda para escribir plantillas</summary><p class="plantillas-help">Para destacar texto en negrita, escríbelo entre asteriscos. Ej.: *texto destacado*.
+                Para aplicar cambios de género, escribe las dos formas separadas por “/”; el orden da lo mismo. Ej.: destacado/a, destacada/o, el/la, del/la, al/a la, un/una o los/las. La aplicación elegirá automáticamente la forma correcta según el género seleccionado.</p></details>
+                <textarea id="plantillas-texto" class="plantillas-textarea" rows="10" spellcheck="true" oninput="App.onPlantillaEdit()"></textarea>
+                <div id="plantillas-variables-estado" class="plantillas-help" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="settings-card plantillas-panel">
+              <h2>Insertar datos automáticos</h2>
+              <p class="plantillas-help">Haz clic en una opción para insertarla en el texto. Deja el cursor sobre un botón para ver qué inserta.</p>
+              <div id="plantillas-variable-buttons" class="plantillas-variable-grid"></div>
+            </div>
+            <div class="plantillas-bottom-actions">
+              <button class="btn btn-secondary" onclick="App.descartarPlantilla()">Descartar cambios</button>
+              <button id="plantillas-guardar" class="btn btn-primary" onclick="App.guardarPlantilla()">Guardar plantilla</button>
+            </div>
+          </div>
+          <div id="plantilla-correo-panel" class="hidden">
+            <div class="settings-card plantillas-panel">
+              <h2>Plantilla de correo</h2>
+              <p class="settings-help">Define el asunto y el mensaje que se cargarán automáticamente al enviar un certificado. Podrás modificarlos igualmente antes de cada envío.</p>
+              <div class="plantillas-field">
+                <label for="plantilla-correo-asunto">Asunto predeterminado</label>
+                <input id="plantilla-correo-asunto" class="text-input" type="text" maxlength="500" oninput="App.onPlantillaCorreoEdit()">
+              </div>
+              <div class="plantillas-field">
+                <label for="plantilla-correo-cuerpo">Cuerpo del correo</label>
+                <textarea id="plantilla-correo-cuerpo" class="plantillas-textarea" rows="12" oninput="App.onPlantillaCorreoEdit()"></textarea>
+              </div>
+              <div id="plantilla-correo-estado" class="plantillas-help">Los cambios se aplicarán a los próximos envíos que abras desde Historial.</div>
+              <div class="plantillas-bottom-actions">
+                <button class="btn btn-secondary" onclick="App.restaurarPlantillaCorreo()">Restaurar sugerido</button>
+                <button class="btn btn-primary" onclick="App.guardarPlantillaCorreo()">Guardar plantilla de correo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-configuracion" class="page">
+        <div class="main-card config-card">
+          <div class="page-heading">
+            <h1>Configuración</h1>
+            <div class="config-intro">Estado de las conexiones, nómina y generación de certificados.</div>
+            <div class="config-version">Versión Apps Script v0.4.1</div>
+          </div>
+
+          <div id="config-tabs" class="plantillas-tabs" role="tablist" aria-label="Configuración">
+            <button id="config-tab-general" class="btn btn-primary" role="tab" aria-selected="true" aria-controls="config-general" onclick="App.switchConfiguracionSection('general')">General</button>
+            <button id="config-tab-funcionarios" class="btn btn-secondary hidden" role="tab" aria-selected="false" aria-controls="config-funcionarios" onclick="App.switchConfiguracionSection('funcionarios')">Funcionarios autorizados</button>
+            <button id="config-tab-apariencia" class="btn btn-secondary" role="tab" aria-selected="false" aria-controls="config-apariencia" onclick="App.switchConfiguracionSection('apariencia')">Apariencia</button>
+          </div>
+          <div id="config-general" role="tabpanel" aria-labelledby="config-tab-general">
+          <div class="settings-card">
+            <h2>Estado del sistema</h2>
+            <p class="settings-help">Información útil para comprobar las conexiones principales de la aplicación.</p>
+            <div class="settings-row"><strong>Conexión con Google Forms</strong><span class="ok-text">Conectada</span></div>
+            <div class="settings-row"><strong>Última actualización de solicitudes</strong><span id="config-forms-sync">--:--</span></div>
+            <div class="settings-row"><strong>Conexión con la nómina</strong><span id="config-nomina-state">Sin configurar</span></div>
+            <div class="settings-row"><strong>Última actualización de nómina</strong><span id="config-nomina-sync">--:--</span></div>
+            <div class="settings-row"><strong>Generación de PDF</strong><span id="config-pdf-state">Sin configurar</span></div>
+          </div>
+
+          <div class="settings-card">
+            <h2>Nómina de deportistas</h2>
+            <p class="settings-help">Pega la URL de la Google Sheet que contiene la nómina oficial. Tu cuenta debe tener acceso a esa planilla.</p>
+            <label class="field-label" for="nomina-url">URL de Google Sheets (solo el administrador puede modificarla)</label>
+            <div class="config-url-row">
+              <input id="nomina-url" disabled class="text-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+              <button id="btn-save-nomina" disabled class="btn btn-primary" onclick="App.saveNominaUrl()">Guardar y comprobar</button>
+            </div>
+            <div id="nomina-source-detail" class="source-detail"></div>
+          </div>
+
+          <div class="settings-card">
+            <h2>Correo electrónico</h2>
+            <p class="settings-help">Estado de la cuenta de envío y alias autorizados. El envío siempre requiere confirmación.</p>
+            <div class="settings-row"><strong>Cuenta conectada</strong><span id="config-correo-estado">Comprobar conexión</span></div>
+            <button class="btn btn-secondary" onclick="MigracionUI.comprobarCorreo()">Comprobar conexión</button>
+          </div>
+          <div class="settings-card">
+            <h2>Conflictos de nómina</h2>
+            <p class="settings-help">Revisa y confirma las diferencias encontradas durante la sincronización.</p>
+            <button class="btn btn-secondary" onclick="MigracionUI.abrirConflictos()">Revisar conflictos</button>
+          </div>
+          <div class="settings-card">
+            <h2>Respaldos</h2>
+            <p class="settings-help">Guardar una copia de seguridad de los registros internos de la aplicación en Drive.</p>
+            <button class="btn btn-secondary" onclick="MigracionUI.respaldo()">Crear respaldo ahora</button>
+          </div>
+          <div class="settings-card">
+            <h2>Generación de certificados PDF</h2>
+            <p class="settings-help">La aplicación administra automáticamente la plantilla institucional y las carpetas necesarias en Google Drive. Los funcionarios no deben configurar enlaces ni archivos.</p>
+            <div class="settings-row"><strong>Modo</strong><span class="ok-text">Automático</span></div>
+            <div class="settings-row"><strong>Plantilla</strong><span id="config-pdf-template">Preparando...</span></div>
+            <div class="settings-row"><strong>Carpeta de certificados</strong><span id="config-pdf-folder">Preparando...</span></div>
+            <div id="pdf-source-detail" class="source-detail"></div>
+          </div>
+          </div>
+          <div id="config-funcionarios" class="settings-card hidden" role="tabpanel" aria-labelledby="config-tab-funcionarios">
+            <h2>Funcionarios autorizados</h2>
+            <p class="settings-help">Agrega correos institucionales @usach.cl. Los cambios se aplican a todos los funcionarios al guardar. El acceso de el administrador se conserva siempre.</p>
+            <ul id="funcionarios-lista"></ul>
+            <p id="funcionarios-accesos-fijos" class="settings-help"></p>
+            <label class="field-label" for="funcionario-email">Correo institucional</label>
+            <div class="config-url-row">
+              <input id="funcionario-email" class="text-input" type="email" placeholder="Cuenta institucional" disabled>
+              <button id="funcionarios-agregar" class="btn btn-secondary" onclick="App.agregarFuncionario()" disabled>Agregar</button>
+            </div>
+            <button id="funcionarios-guardar" class="btn btn-primary" onclick="App.guardarFuncionarios()" disabled>Guardar cambios</button>
+          </div>
+          <section id="config-apariencia" class="hidden" role="tabpanel" aria-labelledby="config-tab-apariencia">
+            <div class="settings-card gc-appearance-card">
+              <h2>Apariencia</h2>
+              <div id="gc-theme-grid" class="gc-theme-grid" role="group" aria-label="Elegir apariencia">
+                <button type="button" class="gc-theme-choice" data-theme="calido" onclick="GlassTema.seleccionar('calido')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Glass Cálido</span></button>
+                <button type="button" class="gc-theme-choice" data-theme="frio" onclick="GlassTema.seleccionar('frio')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Glass Frío</span></button>
+                <button type="button" class="gc-theme-choice" data-theme="verde" onclick="GlassTema.seleccionar('verde')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Glass Verde</span></button>
+                <button type="button" class="gc-theme-choice" data-theme="claro" onclick="GlassTema.seleccionar('claro')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Claro</span></button>
+                <button type="button" class="gc-theme-choice" data-theme="oscuro" onclick="GlassTema.seleccionar('oscuro')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Oscuro</span></button>
+                <button type="button" class="gc-theme-choice" data-theme="lavanda" onclick="GlassTema.seleccionar('lavanda')"><span class="gc-theme-swatch" aria-hidden="true"></span><span>Glass Lavanda</span></button>
+              </div>
+              <p id="gc-theme-status" class="gc-theme-status" aria-live="polite"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="plantillas-unsaved-backdrop" class="modal-backdrop hidden" style="z-index:1100" role="presentation">
+    <div class="modal-card plantilla-unsaved-dialog" role="dialog" aria-modal="true" aria-labelledby="plantillas-unsaved-title">
+      <h2 id="plantillas-unsaved-title">Cambios sin guardar</h2>
+      <p>Hay cambios sin guardar en la plantilla actual. ¿Quieres guardarlos antes de continuar?</p>
+      <div class="plantillas-unsaved-actions">
+        <button class="btn btn-secondary" onclick="App.resolvePlantillaPending('cancelar')">Cancelar</button>
+        <button class="btn btn-secondary" onclick="App.resolvePlantillaPending('descartar')">Descartar</button>
+        <button class="btn btn-primary" onclick="App.resolvePlantillaPending('guardar')">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading-overlay visible" role="status" aria-live="polite" aria-atomic="true" aria-hidden="false" tabindex="-1">
+    <div class="spinner"></div>
+    <div id="loading-text">Cargando aplicación...</div>
+  </div>
+
+  <div id="toast-root" class="toast-root"></div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card review-modal" role="dialog" aria-modal="true">
+      <div class="review-modal-header">
+        <div class="review-heading-copy">
+          <div id="modal-kicker" class="modal-kicker">Solicitud</div>
+          <h2 id="modal-title">Detalle de solicitud</h2>
+          <p id="modal-subtitle">Revisa la información recibida y compárala con la nómina antes de preparar el certificado.</p>
+        </div>
+        <span id="modal-status" class="review-status">En revisión</span>
+        <button class="icon-btn review-close" onclick="App.closeModal()">×</button>
+      </div>
+      <div id="modal-content" class="modal-content review-content"></div>
+      <div class="modal-actions sticky-actions">
+        <button class="btn btn-secondary" onclick="App.closeModal()">Cerrar</button>
+        <button id="modal-preparar" class="btn btn-primary" onclick="App.openPrepareCertificateFromSolicitud()">Preparar certificado</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="prepare-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card certificate-modal" role="dialog" aria-modal="true" aria-labelledby="prepare-title">
+      <div class="certificate-modal-header">
+        <div>
+          <h2 id="prepare-title">Preparar certificado</h2>
+          <p id="prepare-subtitle">Revisa los datos, completa la información necesaria y genera la vista previa antes de emitir.</p>
+          <ul id="prepare-adjuntos" class="settings-help" hidden aria-label="Documentos adjuntos de la solicitud"></ul>
+        </div>
+        <button class="icon-btn certificate-close" onclick="App.closePrepareCertificate()">×</button>
+      </div>
+
+      <div class="certificate-modal-scroll">
+        <section id="cert-datos-estudiante" class="certificate-section">
+          <h3>Datos del estudiante</h3>
+          <div class="certificate-form-grid">
+            <label class="certificate-field certificate-field-wide"><span>Nombre</span><input id="cert-nombre" type="text"></label>
+            <label class="certificate-field certificate-field-wide"><span>RUT</span><input id="cert-rut" type="text"></label>
+            <label class="certificate-field certificate-field-wide"><span>Carrera</span><input id="cert-carrera" type="text"></label>
+            <label class="certificate-field certificate-field-wide"><span>Facultad</span><input id="cert-facultad" type="text"></label>
+            <label id="row-cert-seleccion" class="certificate-field certificate-field-wide"><span>Selección usada en certificado</span><input id="cert-seleccion" type="text"></label>
+            <label class="certificate-field certificate-field-wide"><span>Género para comunicaciones</span>
+              <select id="cert-genero">
+                <option value="">Sin especificar</option>
+                <option value="FEMENINO">Femenino</option>
+                <option value="MASCULINO">Masculino</option>
+              </select>
+            </label>
+            <label class="certificate-field certificate-field-wide"><span>Correo destinatario</span><input id="cert-correo" type="email"></label>
+          </div>
+        </section>
+
+        <section class="certificate-section">
+          <h3>Datos del certificado</h3>
+          <div class="certificate-form-grid">
+            <label class="certificate-field certificate-field-wide"><span>Tipo de certificado</span><select id="cert-tipo"></select></label>
+            <label class="certificate-field certificate-field-wide"><span>Título del certificado</span><input id="cert-titulo" type="text"></label>
+            <label id="row-cert-institucion" class="certificate-field certificate-field-wide"><span>Institución de destino</span><input id="cert-institucion" type="text"></label>
+            <label id="row-cert-organizacion" class="certificate-field certificate-field-wide"><span>Organización deportiva</span><input id="cert-organizacion" type="text"></label>
+            <label id="row-cert-actividad" class="certificate-field certificate-field-wide"><span>Actividad / campeonato</span><input id="cert-actividad" type="text"></label>
+            <label id="row-cert-contexto" class="certificate-field certificate-field-wide"><span>Contexto de la actividad</span>
+              <select id="cert-contexto"><option value="">Según los antecedentes</option><option value="ASISTENCIA">Asistencia</option><option value="REPRESENTACION">Representación deportiva</option></select>
+            </label>
+            <label id="row-cert-tipo-lugar" class="certificate-field certificate-field-wide"><span>Tipo de lugar</span>
+              <select id="cert-tipo-lugar"><option>Ninguno</option><option>Ciudad</option><option>Sede</option><option>País</option></select>
+            </label>
+            <label id="row-cert-lugar" class="certificate-field certificate-field-wide"><span>Lugar</span><input id="cert-lugar" type="text"></label>
+            <label id="row-cert-fechas-original" class="certificate-field certificate-field-wide read-only-field"><span>Fechas recibidas desde Forms</span><input id="cert-fechas-original" type="text" readonly></label>
+            <label id="row-cert-fecha-inicio" class="certificate-field certificate-field-wide"><span>Fecha de inicio</span><input id="cert-fecha-inicio" type="text" placeholder="DD/MM/AAAA"></label>
+            <label id="row-cert-fecha-termino" class="certificate-field certificate-field-wide"><span>Fecha de término (opcional)</span><input id="cert-fecha-termino" type="text" placeholder="DD/MM/AAAA"></label>
+            <label id="row-cert-dias-tope" class="certificate-field certificate-field-wide"><span>Días con tope</span><input id="cert-dias-tope" type="text" placeholder="Ej.: Lunes, Martes y Jueves"></label>
+            <label id="row-cert-hora-inicio" class="certificate-field certificate-field-wide"><span>Hora de inicio</span><input id="cert-hora-inicio" type="text" placeholder="HH:MM"></label>
+            <label id="row-cert-hora-termino" class="certificate-field certificate-field-wide"><span>Hora de término</span><input id="cert-hora-termino" type="text" placeholder="HH:MM"></label>
+            <label id="row-cert-horario-diferente" class="certificate-field certificate-field-wide"><span>Horario diferente (opcional)</span><input id="cert-horario-diferente" type="text"></label>
+            <label id="row-cert-asignaturas" class="certificate-field certificate-field-wide"><span>Asignaturas a justificar</span><input id="cert-asignaturas" type="text"></label>
+            <label id="row-cert-autoridad" class="certificate-field certificate-field-wide"><span>Autoridad destinataria (opcional)</span><input id="cert-autoridad" type="text"></label>
+            <label class="certificate-field certificate-field-wide"><span>Fecha de emisión</span><input id="cert-fecha-emision" type="text" placeholder="DD/MM/AAAA"></label>
+          </div>
+        </section>
+
+        <section id="cert-antecedentes" class="certificate-section hidden">
+          <h3>Antecedentes de la solicitud</h3>
+          <p class="certificate-section-help">Información entregada por el estudiante.</p>
+          <div id="cert-antecedentes-content" class="certificate-summary-list"></div>
+        </section>
+
+        <section id="cert-observaciones-section" class="certificate-section">
+          <h3>Observaciones de la solicitud</h3>
+          <textarea id="cert-observaciones" class="certificate-textarea certificate-textarea-short"></textarea>
+        </section>
+
+        <section class="certificate-section">
+          <div class="certificate-section-title-row">
+            <h3>Texto del certificado</h3>
+            <button type="button" class="btn btn-secondary btn-compact" onclick="App.regenerateCertificateText(true)">Regenerar desde plantilla</button>
+          </div>
+          <div id="cert-template-warning" class="certificate-template-warning hidden"></div>
+          <textarea id="cert-texto" class="certificate-textarea certificate-textarea-main"></textarea>
+        </section>
+        <section id="cert-plan-colectivo" class="certificate-section" hidden aria-live="polite"></section>
+      </div>
+
+      <div class="modal-actions certificate-sticky-actions">
+        <div id="cert-preview-state" class="certificate-preview-state"></div>
+        <div class="certificate-action-buttons">
+          <button class="btn btn-secondary" onclick="App.backFromPrepareCertificate()">Volver</button>
+          <button id="cert-vista-previa" class="btn btn-secondary" onclick="App.previewCertificatePdf()">Generar vista previa</button>
+          <button id="cert-save" class="btn btn-secondary" disabled onclick="App.saveCertificatePdf()">Guardar</button>
+          <button id="cert-save-send" class="btn btn-primary" disabled onclick="MigracionUI.guardarYEnviar()">Guardar y enviar</button>
+          <button id="cert-confirmar-colectivo" class="btn btn-primary" type="button" hidden disabled onclick="CampanasMasivasUI.confirmarDesdeEditor()">Confirmar y generar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="content-preview-backdrop" class="modal-backdrop hidden">
+    <div class="content-preview-modal pdf-preview-modal" role="dialog" aria-modal="true">
+      <div class="content-preview-toolbar">
+        <div>
+          <strong>Vista previa del certificado</strong>
+          <span id="pdf-preview-filename">PDF institucional generado desde la plantilla.</span>
+        </div>
+        <button id="pdf-preview-close" class="icon-btn" aria-label="Cerrar vista previa" onclick="App.closeContentPreview()">×</button>
+      </div>
+      <div class="pdf-preview-wrap" tabindex="0" aria-label="Documento PDF desplazable">
+        <div id="pdf-preview-pages" class="pdf-preview-pages" aria-label="Vista previa del certificado PDF"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="history-versions-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card history-versions-modal" role="dialog" aria-modal="true" aria-labelledby="history-versions-title">
+      <div class="history-versions-header">
+        <div>
+          <h2 id="history-versions-title">Versiones del certificado</h2>
+          <p id="history-versions-subtitle">Consulta el PDF vigente y las versiones anteriores.</p>
+        </div>
+        <button class="icon-btn" onclick="App.closeHistoryVersions()">×</button>
+      </div>
+      <div class="history-versions-scroll">
+        <table class="data-table history-versions-table">
+          <thead><tr><th>Versión</th><th>Fecha emisión</th><th>Tipo</th><th>Envío</th><th>PDF</th></tr></thead>
+          <tbody id="history-versions-body"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions sticky-actions">
+        <button class="btn btn-secondary" onclick="App.closeHistoryVersions()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="action-menu" class="action-menu hidden"></div>
+
+
+  <!-- Ventanas de los flujos originales; no se cierran al pulsar fuera ni con Escape. -->
+  <div id="mail-migrado-backdrop" class="modal-backdrop hidden" style="z-index:1250">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Enviar certificado por correo">
+      <div class="migracion-dialog-header"><h2>Enviar certificado por correo</h2><button class="icon-btn" onclick="MigracionUI.cerrar('mail-migrado-backdrop')">×</button></div>
+      <div class="migracion-dialog-body">
+        <p id="mail-migrado-info" class="settings-help"></p>
+        <label class="certificate-field"><span>Remitente institucional</span><select id="mail-remitente" disabled></select></label>
+        <label class="certificate-field"><span>Para</span><input type="text" id="mail-para" autocomplete="off"></label>
+        <label class="certificate-field"><span>CC</span><input type="text" id="mail-cc" autocomplete="off"></label>
+        <label class="certificate-field"><span>CCO</span><input type="text" id="mail-cco" autocomplete="off"></label>
+        <label class="certificate-field"><span>Asunto</span><input type="text" id="mail-asunto"></label>
+        <label class="certificate-field"><span>Mensaje</span><textarea id="mail-mensaje" class="certificate-textarea" rows="7"></textarea></label>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="MigracionUI.cerrar('mail-migrado-backdrop')">Cancelar</button><button class="btn btn-secondary" onclick="MigracionUI.guardarBorradorCorreo()">Guardar borrador</button><button id="mail-confirmar" class="btn btn-primary" onclick="MigracionUI.confirmarEnvio()">Enviar</button></div>
+    </div>
+  </div>
+  <div id="group-migrado-backdrop" class="modal-backdrop hidden" style="z-index:1220">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Agrupar certificados">
+      <div class="migracion-dialog-header"><h2>Agrupar certificados</h2><button class="icon-btn" onclick="MigracionUI.cerrar('group-migrado-backdrop')">×</button></div>
+      <div class="migracion-dialog-body">
+        <label class="certificate-field"><span>Nombre de la carpeta</span><input id="group-name" type="text" maxlength="120"></label>
+        <div id="group-items" class="migracion-check-list"></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="MigracionUI.cerrar('group-migrado-backdrop')">Cancelar</button><button class="btn btn-primary" onclick="MigracionUI.confirmarGrupo()">Agrupar</button></div>
+    </div>
+  </div>
+  <div id="selector-certificado-backdrop" class="modal-backdrop hidden" style="z-index:1220">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Elegir certificado">
+      <div class="migracion-dialog-header"><h2 id="selector-certificado-titulo">Crear certificado</h2></div>
+      <div class="migracion-dialog-body">
+        <p id="selector-certificado-descripcion" class="settings-help"></p><p id="selector-certificado-persona"></p>
+        <label class="certificate-field"><span>Tipo de certificado</span><select id="selector-certificado-tipo"></select></label>
+        <label id="selector-certificado-seleccion-row" class="certificate-field"><span>Selección</span><input id="selector-certificado-seleccion" list="selector-certificado-selecciones" placeholder="Selecciona o escribe una selección"><datalist id="selector-certificado-selecciones"></datalist></label>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="MigracionUI.cerrar('selector-certificado-backdrop')">Cancelar</button><button class="btn btn-primary" onclick="MigracionUI.continuarCertificado()">Continuar</button></div>
+    </div>
+  </div>
+  <div id="lotes-migrado-backdrop" class="modal-backdrop hidden" style="z-index:1220">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Crear certificados en lote">
+      <div class="migracion-dialog-header"><h2>Crear certificados en lote</h2><button class="icon-btn" onclick="MigracionUI.cerrar('lotes-migrado-backdrop')">×</button></div>
+      <div class="migracion-dialog-body">
+        <div class="lote-config-principal">
+          <label class="certificate-field"><span>Selección deportiva</span><select id="lote-seleccion" onchange="MigracionUI.actualizarLote()"></select></label>
+          <label class="certificate-field"><span>Tipo de certificado</span><select id="lote-tipo" onchange="MigracionUI.cambiarTipoLote()"></select></label>
+        </div>
+        <div class="lote-paneles">
+          <section class="lote-panel lote-panel-deportistas" aria-labelledby="lote-deportistas-titulo">
+            <div class="lote-panel-titulo"><h3 id="lote-deportistas-titulo">1. Deportistas</h3><p id="lote-conteo" class="settings-help" aria-live="polite"></p></div>
+            <p class="lote-panel-ayuda">Marca a las personas que recibirán el certificado.</p>
+            <input id="lote-busqueda" class="text-input" aria-label="Buscar deportistas" placeholder="Buscar nombre, RUT, carrera o facultad..." oninput="MigracionUI.filtrarLote()">
+            <div class="lote-seleccion-acciones">
+              <button type="button" class="btn btn-secondary" onclick="MigracionUI.marcarLote(true)">Seleccionar todos</button>
+              <button type="button" class="btn btn-secondary" onclick="MigracionUI.marcarLote(false)">Ninguno</button>
+            </div>
+            <div id="lote-deportistas" class="migracion-check-list" role="group" aria-label="Lista de deportistas de la selección"></div>
+            <p id="lote-sin-resultados" class="settings-help hidden" role="status"></p>
+          </section>
+          <section class="lote-panel lote-panel-datos" aria-labelledby="lote-datos-titulo">
+            <div class="lote-panel-titulo"><h3 id="lote-datos-titulo">2. Datos del certificado</h3></div>
+            <p class="lote-panel-ayuda">Estos datos se aplicarán a los deportistas seleccionados.</p>
+            <div class="lote-campos">
+              <label class="certificate-field"><span>Nombre del lote</span><input id="lote-nombre" type="text"></label>
+              <label id="row-lote-actividad" class="certificate-field"><span>Actividad / campeonato</span><input id="lote-actividad" type="text"></label>
+              <label id="row-lote-inicio" class="certificate-field"><span>Fecha de inicio</span><input id="lote-inicio" placeholder="DD/MM/AAAA"></label>
+              <label id="row-lote-termino" class="certificate-field"><span>Fecha de término</span><input id="lote-termino" placeholder="DD/MM/AAAA"></label>
+              <label class="certificate-field" id="row-lote-titulo"><span>Título</span><input id="lote-titulo" type="text"></label>
+              <label class="certificate-field" id="row-lote-institucion"><span>Institución de destino</span><input id="lote-institucion" type="text"></label>
+              <label class="certificate-field" id="row-lote-organizacion"><span>Organización deportiva</span><input id="lote-organizacion" type="text"></label>
+              <label class="certificate-field" id="row-lote-tipo-lugar"><span>Interpretación del lugar</span><select id="lote-tipo-lugar" onchange="MigracionUI.actualizarLugarLote()"><option>Automático</option><option>Ninguno</option><option>Ciudad</option><option>Sede</option><option>País</option></select></label>
+              <label class="certificate-field" id="row-lote-lugar"><span>Lugar</span><input id="lote-lugar" type="text"></label>
+              <label class="certificate-field" id="row-lote-dias-tope"><span>Días con tope</span><input id="lote-dias-tope" type="text"></label>
+              <label class="certificate-field" id="row-lote-hora-inicio"><span>Hora de inicio</span><input id="lote-hora-inicio" type="text"></label>
+              <label class="certificate-field" id="row-lote-hora-termino"><span>Hora de término</span><input id="lote-hora-termino" type="text"></label>
+              <label class="certificate-field" id="row-lote-horario-diferente"><span>Horario diferente (opcional)</span><input id="lote-horario-diferente" type="text"></label>
+              <label class="certificate-field" id="row-lote-asignaturas"><span>Asignaturas a justificar (opcional)</span><input id="lote-asignaturas" type="text"></label>
+              <label class="certificate-field" id="row-lote-autoridad"><span>Autoridad destinataria (opcional)</span><input id="lote-autoridad" type="text"></label>
+              <label class="certificate-field" id="row-lote-emision"><span>Fecha de emisión</span><input id="lote-emision" type="text"></label>
+            </div>
+            <div class="lote-edicion-texto">
+              <label class="certificate-field" for="lote-texto-comun"><span>3. Texto del certificado (común para el lote)</span></label>
+              <p class="lote-panel-ayuda">Revisa o corrige el texto antes de generar. Conserva {nombre}, {rut}, {carrera} y las demás variables para personalizar cada PDF.</p>
+              <textarea id="lote-texto-comun" class="certificate-textarea certificate-textarea-main" rows="8" oninput="MigracionUI.editarTextoComunLote()" aria-label="Texto común editable para todos los certificados"></textarea>
+              <label class="certificate-field" for="lote-editar-persona"><span>4. Corrección individual (opcional)</span></label>
+              <p class="lote-panel-ayuda">Puedes corregir únicamente un certificado. Si el campo está vacío, se utilizará el texto común.</p>
+              <select id="lote-editar-persona" class="text-input" onchange="MigracionUI.cambiarPersonaTextoLote()"></select>
+              <textarea id="lote-texto-individual" class="certificate-textarea certificate-textarea-short" rows="5" placeholder="Vacío = texto común. Si escribes aquí, este texto reemplaza el común para la persona seleccionada." oninput="MigracionUI.editarTextoIndividualLote()" aria-label="Texto específico del certificado seleccionado"></textarea>
+              <button type="button" class="btn btn-secondary" onclick="MigracionUI.restablecerTextoIndividualLote()">Restablecer corrección individual</button>
+            </div>
+          </section>
+        </div>
+        <div class="lote-ejecucion" aria-live="polite">
+          <p id="lote-estado" class="settings-help"></p>
+          <progress id="lote-progreso" class="hidden" max="1" value="0" aria-label="Progreso de generación de certificados"></progress>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="lote-cancelar" onclick="MigracionUI.cancelarOLimpiarLote()">Cancelar</button>
+        <button class="btn btn-secondary" id="lote-preview" onclick="MigracionUI.previewLote()">Generar vista previa</button>
+        <button class="btn btn-primary" id="lote-generar" onclick="MigracionUI.generarLote()" disabled>Generar certificados</button>
+      </div>
+    </div>
+  </div>
+  <div id="carpeta-migrado-backdrop" class="modal-backdrop hidden" style="z-index:1230">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Certificados de la carpeta">
+      <div class="migracion-dialog-header"><h2 id="carpeta-migrado-titulo">Carpeta de certificados</h2>
+        <button id="carpeta-close" class="icon-btn" onclick="MigracionUI.cerrar('carpeta-migrado-backdrop')">×</button></div>
+      <div class="migracion-dialog-body"><div class="table-scroll"><table class="data-table">
+        <thead><tr><th>Nombre</th><th>Fecha</th><th>RUT</th><th>Envío</th><th>PDF</th></tr></thead>
+        <tbody id="carpeta-migrado-body"></tbody></table></div>
+        <progress id="carpeta-envio-progreso" class="hidden" max="1" value="0" aria-label="Progreso de envío de certificados"></progress>
+        <p id="carpeta-envio-estado" class="settings-help" aria-live="polite"></p>
+        <section id="carpeta-revision" class="hidden" aria-label="Revisión de correos del lote">
+          <h3>Revisar destinatarios y borradores del lote</h3>
+          <p class="settings-help">Guardar la revisión no envía correos. Al finalizar, confirma el envío con Enviar pendientes.</p>
+          <label class="certificate-field"><span>Certificado pendiente de revisión</span><select id="carpeta-revision-persona" onchange="MigracionUI.mostrarRevisionLote()"></select></label>
+          <label class="certificate-field"><span>Remitente institucional</span><select id="carpeta-revision-remitente" disabled></select></label>
+          <label class="certificate-field"><span>Para</span><input id="carpeta-revision-para" type="text"></label>
+          <label class="certificate-field"><span>CC</span><input id="carpeta-revision-cc" type="text"></label>
+          <label class="certificate-field"><span>CCO</span><input id="carpeta-revision-cco" type="text"></label>
+          <label class="certificate-field"><span>Asunto</span><input id="carpeta-revision-asunto" type="text"></label>
+          <label class="certificate-field"><span>Mensaje</span><textarea id="carpeta-revision-mensaje" rows="5"></textarea></label>
+          <button id="carpeta-revision-guardar" class="btn btn-secondary" onclick="MigracionUI.guardarRevisionLote()">Guardar revisión y continuar</button>
+        </section></div>
+      <div class="modal-actions"><button id="carpeta-cerrar" class="btn btn-secondary" onclick="MigracionUI.cerrar('carpeta-migrado-backdrop')">Cerrar</button>
+        <button id="carpeta-enviar" class="btn btn-primary" onclick="MigracionUI.enviarLote()">Enviar correos pendientes</button></div>
+    </div>
+  </div>
+  <div id="conflictos-migrado-backdrop" class="modal-backdrop hidden" style="z-index:1220">
+    <div class="modal-card migracion-dialog" role="dialog" aria-modal="true" aria-label="Conflictos de nómina">
+      <div class="migracion-dialog-header"><h2>Conflictos de nómina</h2><button class="icon-btn" onclick="MigracionUI.cerrar('conflictos-migrado-backdrop')">×</button></div>
+      <div id="conflictos-migrado-lista" class="migracion-dialog-body"></div>
+      <div class="modal-actions"><button class="btn btn-secondary" onclick="MigracionUI.cerrar('conflictos-migrado-backdrop')">Cerrar</button></div>
+    </div>
+  </div>
+
+  
+  
+
+  
+
+  <div id="masivas-backdrop" class="modal-backdrop hidden" style="z-index:1220">
+  <div class="modal-card migracion-dialog campanas-dialog" role="dialog" aria-modal="true" aria-labelledby="masivas-titulo">
+    <div class="migracion-dialog-header">
+      <h2 id="masivas-titulo">Preparar certificados</h2>
+      <button id="masivas-cerrar" class="icon-btn" type="button" aria-label="Cerrar generación de certificados">×</button>
+    </div>
+    <div class="migracion-dialog-body">
+      <div class="campanas-tabs">
+        <button id="masivas-nueva" class="btn btn-secondary" type="button" hidden>Nueva generación</button>
+        <button id="masivas-abrir-anterior" class="btn btn-secondary" type="button" hidden>Retomar generación</button>
+      </div>
+      <p id="masivas-estado" class="settings-help" role="status" aria-live="polite"></p>
+      <div id="masivas-previas" hidden class="campanas-tools">
+        <label>Actividad anterior <select id="masivas-lista" class="text-input"></select></label>
+        <button id="masivas-retomar" class="btn btn-primary" type="button">Consultar actividad</button>
+      </div>
+      <form id="masivas-form" hidden>
+        <div id="masivas-audiencia">
+          <div id="masivas-icono" class="campanas-icono" hidden aria-hidden="true">♙</div>
+          <p id="masivas-alcance" class="settings-help"></p>
+          <div id="masivas-selector" hidden>
+            <label>Buscar selección <input id="masivas-filtro-seleccion" class="text-input" type="search" autocomplete="off"></label>
+            <div id="masivas-selecciones" class="campanas-opciones" aria-label="Selecciones deportivas"></div>
+            <div class="campanas-audiencia" role="radiogroup" aria-label="Integrantes incluidos">
+              <label><input type="radio" name="integrantes" value="todos" checked> Todos sus integrantes</label>
+              <label><input type="radio" name="integrantes" value="elegir"> Elegir integrantes</label>
+            </div>
+            <div id="masivas-grupo" hidden>
+              <label>Filtrar integrantes <input id="masivas-filtro" class="text-input" type="search" autocomplete="off"></label>
+              <div class="campanas-tools">
+                <button id="masivas-marcar" class="btn btn-secondary" type="button">Seleccionar todos los integrantes</button>
+                <button id="masivas-desmarcar" class="btn btn-secondary" type="button">Deseleccionar a todos</button>
+              </div>
+              <div id="masivas-opciones" class="campanas-opciones"></div>
+            </div>
+          </div>
+        </div>
+        <div id="masivas-exclusiones-iniciales"></div>
+        <div class="campanas-pie">
+          <p id="masivas-conteo" class="settings-help" role="status"></p>
+          <button id="masivas-cancelar" class="btn btn-secondary" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Continuar</button>
+        </div>
+      </form>
+      <div id="masivas-seguimiento" hidden>
+        <h3 id="masivas-actividad"></h3>
+        <p id="masivas-resumen" class="campanas-alerta"></p>
+        <div class="campanas-tools">
+          <button id="masivas-refrescar" class="btn btn-secondary" type="button">Actualizar estado</button>
+          <button id="masivas-continuar" class="btn btn-primary" type="button">Continuar generación</button>
+          <button id="masivas-revisar" class="btn btn-secondary" type="button">Revisar correos</button>
+        </div>
+        <details id="masivas-detalle-incidencias" hidden>
+          <summary>Ver incidencias</summary><ul id="masivas-incidencias"></ul>
+        </details>
+        <div id="masivas-correo" class="campanas-resultado" hidden>
+          <h3>Correos para autorización</h3>
+          <p id="masivas-correo-nota" class="settings-help"></p>
+          <div id="masivas-correo-lista" class="campanas-correo-lista"></div>
+          <button id="masivas-autorizar" class="btn btn-primary" type="button">Autorizar envíos seleccionados</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  
+  <!-- Diseño Glass Cálido Minimalista USACH · extensión visual sin cambios de backend -->
+
+
+
+
+
+
+
+<!-- v2.7 · Ajuste final de Preparar certificado: paneles proporcionados y observaciones solo lectura. -->
+
+
+
+<!-- v2.8 · Armonización integral de modales: solicitud, preparar certificado y lotes. -->
+
+
+
+
+<!-- v2.9: Estructura real, no solo estilos. Reutiliza los mismos campos y eventos. -->
+
+
+
+<!-- v3.0 · Correo equilibrado, CCO institucional permanente y lotes en tres pasos. -->
+
+
+
+
+<!-- v3.2 · Apertura visible por defecto y cápsulas uniformes, sin textos de CCO innecesarios. -->
+
+
+<!-- v3.3: contraste estable en pantallas con bajo contraste y navegadores sin filtros avanzados. -->
+
+
+
+<!-- v3.5 · Justificaciones discretas, sin iconos ni sección extra. -->
+
+
+
+<!-- v3.4 · Composición familiar inspirada en Gmail, sin tocar los IDs ni eventos. -->
+
+
+<!-- v3.5 · Remitente fijo y mensaje con tamaño automático. -->
+
+
+  
+
+<div id="pages-acceso" class="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-labelledby="pages-titulo">
+      <h2 id="pages-titulo">Acceso institucional</h2>
+      <p id="pages-estado" role="status">Usa tu cuenta institucional.</p>
+      <button id="pages-entrar" class="btn btn-primary" type="button" disabled>Iniciar sesión con Google</button>
+      <a href="https://script.google.com/a/macros/usach.cl/s/AKfycbxrkWxM_QisIFELCA-aWYJWjM6ucCbNrF9Tdp-4Qg-IwLE_N9C5Zt_LvWFT_cr7sjJN/exec">Acceso directo de Apps Script</a>
+    </div></div>
+</body>
+</html>
